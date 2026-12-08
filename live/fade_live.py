@@ -84,6 +84,10 @@ ENTRY_WINDOW = 30 * 60
 EXIT_AFTER = 5
 #: How long a fresh fill may wait for its stop to show as resting at Delta.
 PROTECT_WAIT = 30.0
+#: How long the reconcile pass re-reads a position's stop before it calls the position unprotected. Delta resizes
+#: (or re-lists) the stop for a moment when a take-profit step fills; SKYAIUSD 2026-12-08 07:24 UTC was bought
+#: back and the account HALTED 1 s after step 1 filled, though the stop (2042, trailed to 0.04121) was there.
+RECONCILE_GRACE = 10.0
 #: A position flat at Delta with no closing order found is called closed after this long.
 UNEXPLAINED_FLAT = 300
 #: How often the wallet balance is snapshotted (report, high-water mark, capital check).
@@ -336,12 +340,15 @@ class LiveFade:
     planned_exits: tuple[str, ...] = ("TIME",)
 
     def __init__(self, client, *, risk_pct: float, start_usd: float, kill_switch_path: str | None = None,
-                 protect_wait: float = PROTECT_WAIT, sleep=time.sleep, entries: bool = True):
+                 protect_wait: float = PROTECT_WAIT, sleep=time.sleep, entries: bool = True,
+                 reconcile_grace: float | None = None):
         self.client = client
         self.risk_pct = float(risk_pct)
         self.start_usd = float(start_usd)
         self.kill_switch_path = kill_switch_path
         self.protect_wait = protect_wait
+        # never longer than protect_wait: a caller that turns the waiting off (protect_wait=0) turns this off too
+        self.reconcile_grace = min(protect_wait, RECONCILE_GRACE) if reconcile_grace is None else reconcile_grace
         self.entries = entries                         # False = exits-only: reconcile and buy back, never sell
         self._sleep = sleep
         self._products: dict[str, dict] = {}
@@ -416,8 +423,8 @@ class LiveFade:
     def target_resting(self, product_id: int) -> bool:
         return self.leg_resting(product_id, "take_profit_order")
 
-    def wait_protected(self, product_id: int) -> bool:
-        deadline = time.monotonic() + self.protect_wait
+    def wait_protected(self, product_id: int, wait: float | None = None) -> bool:
+        deadline = time.monotonic() + (self.protect_wait if wait is None else wait)
         while not self.stop_covers(product_id):
             if time.monotonic() >= deadline:
                 return False
@@ -660,7 +667,9 @@ class LiveFade:
             if await asyncio.to_thread(self.venue_size, r["product_id"]) != 0:
                 if r["flat_since"] is not None:
                     await con.execute("UPDATE fade_live_positions SET flat_since = NULL WHERE id = $1", r["id"])
-                if not await asyncio.to_thread(self.stop_covers, r["product_id"]):
+                # re-read for a few seconds first: a stop that Delta is resizing after a take-profit fill reads as
+                # missing for a moment, and a profitable position must not be bought back and the account halted for it
+                if not await asyncio.to_thread(self.wait_protected, r["product_id"], self.reconcile_grace):
                     await self._close(con, r, now, "UNPROTECTED", "no stop covering it resting at Delta")
                 elif r["entry_price"] and "venue_position" not in (r["detail"] or ""):
                     await self._check_margin(con, r["id"], now)  # the check after the fill did not complete
