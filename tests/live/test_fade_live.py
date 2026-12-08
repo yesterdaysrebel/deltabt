@@ -404,6 +404,41 @@ async def test_a_stop_smaller_than_the_position_does_not_count_as_protection():
         await con.close()
 
 
+class _StopFlickers(L.LiveFade):
+    """The stop reads as missing for `hide` reads, then as Delta has it: what a take-profit step's fill does for a
+    moment while Delta resizes the stop (SKYAIUSD 2026-12-08 07:24 UTC: the stop was 2042 contracts, trailed to
+    0.04121, the whole time)."""
+    hide = 0
+
+    def stop_covers(self, product_id):
+        if self.hide > 0:
+            self.hide -= 1
+            return False
+        return super().stop_covers(product_id)
+
+
+def _flicker_acct(fake, **kw):
+    return _StopFlickers(fake, risk_pct=0.10, start_usd=1500, kill_switch_path="/nonexistent/kill",
+                         protect_wait=0.0, sleep=lambda s: None, **kw)
+
+
+def test_the_reconcile_grace_follows_protect_wait_and_is_ten_seconds_live():
+    class _Venue:
+        pass
+    mk = lambda **kw: L.LiveFade(_Venue(), risk_pct=0.1, start_usd=1, **kw)    # noqa: E731
+    assert mk().reconcile_grace == L.RECONCILE_GRACE == 10.0
+    assert mk(protect_wait=0.0).reconcile_grace == 0.0, "protect_wait=0 turns every wait off, as the tests rely on"
+    assert mk(reconcile_grace=3.0).reconcile_grace == 3.0
+
+
+def test_wait_protected_takes_its_own_wait_and_returns_as_soon_as_the_stop_shows():
+    acct = _StopFlickers(object(), risk_pct=0.1, start_usd=1, protect_wait=0.0, sleep=lambda s: None)
+    acct.stop_covers = lambda pid, n=[3]: (n.__setitem__(0, n[0] - 1) or n[0] <= 0)   # missing for 3 reads
+    assert acct.wait_protected(1) is False, "protect_wait is 0: one read, then gives up (the entry path)"
+    acct.stop_covers = lambda pid, n=[3]: (n.__setitem__(0, n[0] - 1) or n[0] <= 0)
+    assert acct.wait_protected(1, 5.0) is True
+
+
 class _OneStopVenue:
     def __init__(self, stop_size):
         self.stop_size = stop_size
@@ -428,6 +463,43 @@ def test_a_covering_stop_logs_nothing(caplog):
     with caplog.at_level("WARNING", logger=L.log.name):
         assert acct.stop_covers(133426) is True
     assert "no stop covers" not in caplog.text
+
+
+@requires_pg
+@pytest.mark.asyncio
+async def test_a_stop_that_reads_missing_for_a_moment_does_not_buy_back_or_halt():
+    con = await _db(picks=(("XUSD", 1, 0.10, 1.0),))
+    fake = FakeDelta()
+    acct = _flicker_acct(fake, reconcile_grace=5.0)
+    try:
+        await acct.step(con, D0 + 120)
+        assert (await _rows(con))["XUSD"]["status"] == "OPEN"
+        acct.hide = 2                                       # the next pass reads "no stop" twice, then the stop
+        await acct.step(con, D0 + 300)
+        x = (await _rows(con))["XUSD"]
+        assert (x["status"], x["exit_reason"]) == ("OPEN", None) and fake.pos[1] != 0
+        assert acct.hide == 0, "the retry read the stop again instead of acting on the first miss"
+        assert (await _state(con))["status"] == "RUNNING"
+        assert [p["side"] for p in fake.sent] == ["sell"], "nothing was bought back"
+    finally:
+        await con.close()
+
+
+@requires_pg
+@pytest.mark.asyncio
+async def test_a_stop_that_stays_missing_past_the_grace_still_buys_back_and_halts():
+    con = await _db(picks=(("XUSD", 1, 0.10, 1.0),))
+    fake = FakeDelta()
+    acct = _flicker_acct(fake, reconcile_grace=0.05)
+    try:
+        await acct.step(con, D0 + 120)
+        acct.hide = 10 ** 9                                 # never comes back
+        await acct.step(con, D0 + 300)
+        x = (await _rows(con))["XUSD"]
+        assert (x["status"], x["exit_reason"]) == ("CLOSED", "UNPROTECTED") and fake.pos[1] == 0
+        assert (await _state(con))["status"] == "HALTED"
+    finally:
+        await con.close()
 
 
 @requires_pg
