@@ -108,6 +108,46 @@ resource "aws_cloudwatch_metric_alarm" "critical" {
   alarm_actions       = local.alarm_actions
 }
 
+# The live account halting itself. live/fade_live.py logs it at ERROR, not
+# CRITICAL, and a halt is ONE line -- so neither the critical alarm (level =
+# CRITICAL) nor the error-rate alarm (20 in five minutes) could ever see it, and a
+# halted account sat idle until somebody read the logs (SKYAIUSD, 2026-12-08
+# 07:24 UTC). The two patterns are the two messages `set_state` logs on a NEW
+# halt; "still HALTED" is logged on every later call and is deliberately not
+# counted. tests/live/test_halt_alarm.py ties these strings to the code.
+resource "aws_cloudwatch_log_metric_filter" "halts" {
+  for_each = local.stacks
+
+  name           = "${local.name}${each.value.suffix}-account-halts"
+  log_group_name = aws_cloudwatch_log_group.bot[each.key].name
+  pattern        = "{ ($.message = \"fade live account HALTED*\") || ($.message = \"fade live account (STOPPED) also HALTED*\") }"
+
+  metric_transformation {
+    name          = "AccountHalts"
+    namespace     = each.value.metric_namespace
+    value         = "1"
+    default_value = "0"
+    unit          = "Count"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "account_halted" {
+  for_each = local.stacks
+
+  alarm_name          = "${local.name}${each.value.suffix}-account-halted"
+  alarm_description   = "The live fade account halted itself and opens nothing until `python -m live fade-live-resume` is run. Read the log line for the reason first."
+  namespace           = each.value.metric_namespace
+  metric_name         = "AccountHalts"
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+  ok_actions          = local.alarm_actions
+}
+
 resource "aws_cloudwatch_log_metric_filter" "errors" {
   for_each = local.stacks
 

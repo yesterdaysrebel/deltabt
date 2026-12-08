@@ -396,7 +396,9 @@ class LiveFade:
         position (a partial entry fill with a full-size-unaware leg, or the reverse) does not count; a row
         with no size is Delta's close-the-position bracket and covers it."""
         held = abs(self.venue_size(product_id))
+        seen = []
         for r in self.client.get_pending_orders(product_id):
+            seen.append((r.get("id"), r.get("stop_order_type"), r.get("reduce_only"), r.get("size"), r.get("stop_price")))
             if not (r.get("reduce_only") and r.get("stop_order_type") == "stop_loss_order"
                     and r.get("product_id") in (None, product_id)):
                 continue
@@ -406,6 +408,9 @@ class LiveFade:
                 size = 0
             if size == 0 or size >= held:
                 return True
+        # what the check saw, so a stop that only read as missing for a moment (a resize after a take-profit
+        # fill) can be told from one that was never there: (id, type, reduce_only, size, stop_price) per order
+        log.warning("no stop covers product %s: held %s contracts, pending orders %s", product_id, held, seen)
         return False
 
     def target_resting(self, product_id: int) -> bool:
