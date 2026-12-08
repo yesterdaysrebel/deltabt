@@ -404,6 +404,32 @@ async def test_a_stop_smaller_than_the_position_does_not_count_as_protection():
         await con.close()
 
 
+class _OneStopVenue:
+    def __init__(self, stop_size):
+        self.stop_size = stop_size
+
+    def get_position(self, pid):
+        return {"product_id": pid, "size": -2042, "entry_price": "0.03937"}
+
+    def get_pending_orders(self, pid=None):
+        return [dict(id=7, product_id=pid, reduce_only=True, stop_order_type="stop_loss_order",
+                     size=self.stop_size, stop_price="0.04121")]
+
+
+def test_a_failed_stop_check_logs_what_it_saw_so_a_flicker_can_be_told_from_a_missing_stop(caplog):
+    acct = L.LiveFade(_OneStopVenue(1022), risk_pct=0.1, start_usd=1)
+    with caplog.at_level("WARNING", logger=L.log.name):
+        assert acct.stop_covers(133426) is False
+    assert "held 2042" in caplog.text and "1022" in caplog.text and "0.04121" in caplog.text
+
+
+def test_a_covering_stop_logs_nothing(caplog):
+    acct = L.LiveFade(_OneStopVenue(2042), risk_pct=0.1, start_usd=1)
+    with caplog.at_level("WARNING", logger=L.log.name):
+        assert acct.stop_covers(133426) is True
+    assert "no stop covers" not in caplog.text
+
+
 @requires_pg
 @pytest.mark.asyncio
 async def test_a_partial_fill_with_a_stop_covering_it_is_kept():
