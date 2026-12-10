@@ -9,9 +9,10 @@ THE RULES (per UTC day, on the paper runner's two rule-A picks):
              with an exchange-held stop +10% from the limit (last-traded trigger; +2.25% until 2026-11-17). No
              take-profit bracket: the ladder below is placed after the fill.
              Not filled by 24:00 UTC -> cancelled ("no spike").
-  size       20% of the balance as isolated margin per resting order (owner 2026-11-16; was 10%), at the most
-             leverage up to 5x that Delta allows for that notional on that coin (owner 2026-11-17, rule C; was 20x):
-             ~1x the balance of position, a full 10% stop ~10% of the balance (~$290 on $2,896).
+  size       15% of the balance as isolated margin per resting order (owner 2026-12-10; 10% from 2026-11-17, 20%
+             before), at the most leverage up to 5x that Delta allows for that notional on that coin (owner
+             2026-11-17, rule C; was 20x): ~0.75x the balance of position, a full 10% stop ~7.5% of the balance
+             (~$320 on $4,312).
   one at a   the first pick to fill is the trade; the other pick's resting order is cancelled at once.
    time      No new resting orders while a position is open.
   after the  the rest of an order that filled in part is cancelled; the stop must cover the position (else bought
@@ -81,7 +82,12 @@ SPIKE_ABOVE = 0.05
 #: after the external review and scripts/spike_high_margin_check.py (20%: under $1,000 in 2% of 5,000 orderings,
 #: worst fall 61%; a 10% stop costs ~10% of the balance at 20%, ~5% at 10%). The extra margin keeps the tested
 #: liquidation distance: 25/49 of the trade margin -> at 5x liquidation ~+27% from the entry.
-TRADE_MARGIN = 0.10
+#: Owner 2026-12-10 ("lets go with 15% margin 5x leverage", wanting wins near $200 on a wallet topped up to ~$4,312):
+#: 15%, a position of ~0.75x the balance and a full 10% stop ~7.5% of it. scripts/spike_topup.py
+#: (out/careful/spike_topup.txt, 369 trades, STRICT, after fees, vs 10%): median win $186 vs $124, median loss -$266 vs
+#: -$178, per trade +$25 vs +$17, worst fall compounding 41% vs 30% (1-in-10 order 62% vs 46%), never under $1,000;
+#: the % result of every trade is unchanged, only its size. Leverage stays 5x, so liquidation stays ~+27%.
+TRADE_MARGIN = 0.15
 EXTRA_MARGIN = TRADE_MARGIN * 25 / 49
 #: Owner 2026-11-17 ("approved on C", after the first live trade -- CROSS -- was stopped 27 s after its fill and then
 #: fell): leverage at most 5x, so 20% margin is a position of ~1x the balance and a full 10% stop costs ~10% of it
@@ -139,7 +145,7 @@ def spike_size(balance: float, price: float, cv: float, im_pct: float, cap: floa
     allows for the resulting notional (IM = im + ims per $ above cap, all in %), within the coin's contract limit.
     (0, 0, 0) when nothing fits."""
     max_lev = MAX_LEVERAGE if max_lev is None else max_lev   # read at call time (rule C lowered it to 5x)
-    share = TRADE_MARGIN if share is None else share         # likewise (owner 2026-11-17: 20% -> 10%)
+    share = TRADE_MARGIN if share is None else share         # likewise (owner 2026-12-10: 15%)
     margin = share * balance
     if not (margin > 0 and price > 0 and cv > 0):
         return 0, 0, 0.0
