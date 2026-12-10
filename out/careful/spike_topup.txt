@@ -1,0 +1,64 @@
+Owner 2026-12-10: "run backtests with wallet topped up, 15% margin, 5-7 leverage" (after "my target per trade is
+200$"; wallet $3,311.91 + a planned $1,000 deposit = $4,312).
+
+picks 1049, with a price at 00:02 1049; traded-minute count differs from picks.csv on 0 picks
+
+===== STRICT: 617 fills, 369 taken under the bot's day rules
+  PARITY with spike_ladder.txt L6 ($1,439 position, before fees): 369 tr  win  66%  avg win $  +77  avg loss $ -112  per trade $ +12.2  worst run $-953  total $+4,512
+  now 10% x 5: position $2,143 (0.50x the wallet), full 10% stop $-214 (5.0% of it), liquidation ~+27.0%
+      fixed size, after fees: 369 tr  win  65%  avg win $ +114  avg loss $ -167  per trade $ +16.9  worst run $-1,449  [2025 $+9.3  2026 $+24.4]
+      wins of $200 or more: 7% of trades; best $+350, worst $-339; median win $+124, median loss $-178
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+16.9, worst $-339
+      compounding from $4,312, actual order: ends $14,659, lowest $3,889, worst fall 30%, never under $1,000 | 5,000 random orders: worst fall median 35%, 1-in-10 bad luck 46%, under $1,000 in 0%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-537, middle $+428, 1-in-10 good $+1,651; ends down in 30%
+  15% x 5: position $3,215 (0.75x the wallet), full 10% stop $-321 (7.5% of it), liquidation ~+27.0%
+      fixed size, after fees: 369 tr  win  65%  avg win $ +172  avg loss $ -250  per trade $ +25.3  worst run $-2,174  [2025 $+13.9  2026 $+36.6]
+      wins of $200 or more: 28% of trades; best $+525, worst $-508; median win $+186, median loss $-266
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+25.3, worst $-508
+      compounding from $4,312, actual order: ends $24,477, lowest $3,685, worst fall 41%, never under $1,000 | 5,000 random orders: worst fall median 49%, 1-in-10 bad luck 62%, under $1,000 in 0%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-825, middle $+678, 1-in-10 good $+2,749; ends down in 30%
+  15% x 6: position $3,853 (0.89x the wallet), full 10% stop $-385 (8.9% of it), liquidation ~+22.0%
+      fixed size, after fees: 369 tr  win  65%  avg win $ +206  avg loss $ -300  per trade $ +30.4  worst run $-2,605  [2025 $+16.7  2026 $+43.8]
+      wins of $200 or more: 38% of trades; best $+630, worst $-609; median win $+223, median loss $-319
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+30.4, worst $-609
+      compounding from $4,312, actual order: ends $31,502, lowest $3,566, worst fall 47%, never under $1,000 | 5,000 random orders: worst fall median 56%, 1-in-10 bad luck 69%, under $1,000 in 0%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-983, middle $+754, 1-in-10 good $+3,343; ends down in 31%
+  15% x 7: position $4,490 (1.04x the wallet), full 10% stop $-449 (10.4% of it), liquidation ~+18.4%
+      fixed size, after fees: 369 tr  win  65%  avg win $ +240  avg loss $ -349  per trade $ +35.4  worst run $-3,036  [2025 $+19.5  2026 $+51.1]
+      wins of $200 or more: 41% of trades; best $+734, worst $-710; median win $+259, median loss $-372
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+35.4, worst $-710
+      compounding from $4,312, actual order: ends $38,396, lowest $3,448, worst fall 53%, never under $1,000 | 5,000 random orders: worst fall median 63%, 1-in-10 bad luck 76%, under $1,000 in 1%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-1,164, middle $+837, 1-in-10 good $+4,048; ends down in 32%
+
+===== LENIENT: 617 fills, 369 taken under the bot's day rules
+  PARITY with spike_ladder.txt L6 ($1,439 position, before fees): 369 tr  win  66%  avg win $  +78  avg loss $ -104  per trade $ +16.7  worst run $-807  total $+6,150
+  now 10% x 5: position $2,143 (0.50x the wallet), full 10% stop $-214 (5.0% of it), liquidation ~+27.0%
+      fixed size, after fees: 369 tr  win  66%  avg win $ +116  avg loss $ -156  per trade $ +23.5  worst run $-1,224  [2025 $+14.1  2026 $+32.7]
+      wins of $200 or more: 7% of trades; best $+350, worst $-216; median win $+124, median loss $-164
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+23.5, worst $-216
+      compounding from $4,312, actual order: ends $26,331, lowest $3,903, worst fall 25%, never under $1,000 | 5,000 random orders: worst fall median 29%, 1-in-10 bad luck 39%, under $1,000 in 0%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-351, middle $+677, 1-in-10 good $+1,946; ends down in 22%
+  15% x 5: position $3,215 (0.75x the wallet), full 10% stop $-321 (7.5% of it), liquidation ~+27.0%
+      fixed size, after fees: 369 tr  win  66%  avg win $ +174  avg loss $ -235  per trade $ +35.3  worst run $-1,836  [2025 $+21.2  2026 $+49.1]
+      wins of $200 or more: 28% of trades; best $+526, worst $-324; median win $+187, median loss $-245
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+35.3, worst $-324
+      compounding from $4,312, actual order: ends $57,085, lowest $3,705, worst fall 37%, never under $1,000 | 5,000 random orders: worst fall median 41%, 1-in-10 bad luck 53%, under $1,000 in 0%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-521, middle $+1,011, 1-in-10 good $+3,118; ends down in 21%
+  15% x 6: position $3,853 (0.89x the wallet), full 10% stop $-385 (8.9% of it), liquidation ~+22.0%
+      fixed size, after fees: 369 tr  win  66%  avg win $ +208  avg loss $ -281  per trade $ +42.3  worst run $-2,200  [2025 $+25.4  2026 $+58.9]
+      wins of $200 or more: 40% of trades; best $+630, worst $-388; median win $+224, median loss $-294
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+42.3, worst $-388
+      compounding from $4,312, actual order: ends $80,775, lowest $3,589, worst fall 42%, never under $1,000 | 5,000 random orders: worst fall median 48%, 1-in-10 bad luck 60%, under $1,000 in 0%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-661, middle $+1,173, 1-in-10 good $+3,830; ends down in 22%
+  15% x 7: position $4,490 (1.04x the wallet), full 10% stop $-449 (10.4% of it), liquidation ~+18.4%
+      fixed size, after fees: 369 tr  win  66%  avg win $ +242  avg loss $ -328  per trade $ +49.2  worst run $-2,564  [2025 $+29.6  2026 $+68.6]
+      wins of $200 or more: 42% of trades; best $+734, worst $-452; median win $+261, median loss $-343
+      liq touched in 0 trades; worst case (each a full liquidation): per trade $+49.2, worst $-452
+      compounding from $4,312, actual order: ends $103,049, lowest $3,476, worst fall 43%, never under $1,000 | 5,000 random orders: worst fall median 54%, 1-in-10 bad luck 67%, under $1,000 in 0%
+      the next 30 trades (5,000 draws of 30 from this history): 1-in-10 bad $-797, middle $+1,327, 1-in-10 good $+4,698; ends down in 23%
+
+===== LIVE: the account's 14 closed trades under these rules, 2026-11-20 .. 12-10, real results rescaled
+  now 10% x 5: position $2,143:  14 tr  win  86%  avg win $  +86  avg loss $ -148  per trade $ +52.2  worst run $-173  total $+731; wins of $200 or more: 0 of 14; best $+149, worst $-173
+  15% x 5: position $3,215:  14 tr  win  86%  avg win $ +126  avg loss $ -222  per trade $ +76.3  worst run $-260  total $+1,068; wins of $200 or more: 1 of 14; best $+224, worst $-260
+  15% x 6: position $3,853:  14 tr  win  86%  avg win $ +150  avg loss $ -266  per trade $ +90.7  worst run $-311  total $+1,269; wins of $200 or more: 6 of 14; best $+268, worst $-311
+  15% x 7: position $4,490:  14 tr  win  86%  avg win $ +174  avg loss $ -310  per trade $+105.0  worst run $-363  total $+1,470; wins of $200 or more: 7 of 14; best $+312, worst $-363

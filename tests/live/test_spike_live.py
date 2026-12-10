@@ -1274,14 +1274,15 @@ def test_rule_c_is_what_ships():
     fresh = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fresh)
     assert (fresh.MAX_LEVERAGE, fresh.STOP_ABOVE, fresh.TRAIL, fresh.TRAIL_ONLY_PAST_ENTRY) == (5, 0.10, 0.10, False)
-    assert fresh.TRADE_MARGIN == 0.10 and fresh.BREAKEVEN_LOCK is False and fresh.MONTH_STOP_LIMIT is None   # 10%: owner 2026-11-17
-    assert fresh.EXTRA_MARGIN == pytest.approx(0.10 * 25 / 49)
+    assert fresh.TRADE_MARGIN == 0.15 and fresh.BREAKEVEN_LOCK is False and fresh.MONTH_STOP_LIMIT is None   # 15%: owner 2026-12-10
+    assert fresh.EXTRA_MARGIN == pytest.approx(0.15 * 25 / 49)
 
 
-def test_rule_c_sizing_is_five_x_so_the_position_is_about_half_the_balance():
+def test_rule_c_sizing_is_five_x_so_the_position_is_about_three_quarters_of_the_balance():
     n, lev, notional = S.spike_size(3184, 1.0, 1, 5.0, 50_000, 0.001, None)
-    assert lev == 5 and 1_575 < notional < 1_590                       # 10% / (20% + 0.12% fee reserve) of $3,184
-    assert notional * S.STOP_ABOVE / 3184 == pytest.approx(0.05, abs=0.001)   # a full stop ~5% of the balance
+    assert lev == 5 and 2_365 < notional < 2_380                       # 15% / (20% + 0.12% fee reserve) of $3,184
+    assert notional * S.STOP_ABOVE / 3184 == pytest.approx(0.075, abs=0.001)  # a full stop ~7.5% of the balance
+    assert 0.25 < (S.TRADE_MARGIN + S.EXTRA_MARGIN) / (notional / 3184) - 0.025 < 0.30   # liquidation still ~+27%
     liq = 1 + 1 / 5 - 0.025                                               # isolated, before the extra margin
     assert liq - 1 > S.STOP_ABOVE + 0.05                                  # liquidation well past the stop
     n, lev, _ = S.spike_size(3184, 1.0, 1, 5.0, 50_000, 0.001, None, max_lev=20)
